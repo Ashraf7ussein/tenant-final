@@ -1,10 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ChatGateway } from '../chat/chat.gateway';
 
 @Injectable()
 export class MessageService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+  private readonly prisma: PrismaService,
+  private readonly chatGateway: ChatGateway,
+) {}
 
   async create(dto: CreateMessageDto) {
     const [workspace, user, channel] = await Promise.all([
@@ -39,18 +43,22 @@ export class MessageService {
       throw new BadRequestException('Channel does not belong to this workspace');
     }
 
-    return this.prisma.message.create({
-      data: {
-        content: dto.content,
-        userId: dto.userId,
-        channelId: dto.channelId,
-        workspaceId: dto.workspaceId,
-      },
-      include: {
-        user: true,
-        channel: true,
-      },
-    });
+   const message = await this.prisma.message.create({
+  data: {
+    content: dto.content,
+    userId: dto.userId,
+    channelId: dto.channelId,
+    workspaceId: dto.workspaceId,
+  },
+  include: {
+    user: true,
+    channel: true,
+  },
+});
+
+this.chatGateway.emitNewMessage(dto.channelId, message);
+
+return message;
   }
 
   async findByChannel(channelId: string, workspaceId: string) {

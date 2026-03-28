@@ -6,10 +6,12 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { UserModule } from './user/user.module';
 import { ChannelModule } from './channel/channel.module';
 import { MessageModule } from './message/message.module';
+import { ChatGateway } from './chat/chat.gateway';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
-  imports: [WorkspaceModule, PrismaModule, UserModule, ChannelModule, MessageModule],
+  imports: [WorkspaceModule, PrismaModule, UserModule, ChannelModule, MessageModule, ChatModule],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, ChatGateway],
 })
 export class AppModule {}
