@@ -4,9 +4,10 @@ import { AppService } from './app.service';
 import { WorkspaceModule } from './workspace/workspace.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { UserModule } from './user/user.module';
+import { ChannelModule } from './channel/channel.module';
 
 @Module({
-  imports: [WorkspaceModule, PrismaModule, UserModule],
+  imports: [WorkspaceModule, PrismaModule, UserModule, ChannelModule],
   controllers: [AppController],
   providers: [AppService],
 })
