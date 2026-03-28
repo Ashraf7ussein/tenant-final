@@ -5,9 +5,10 @@ import { MessageController } from './message.controller';
 import { MessageService } from './message.service';
 import { ChatModule } from '../chat/chat.module';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { RedisModule } from '../redis/redis.module';
 
 @Module({
-  imports: [PrismaModule, ChatModule],
+  imports: [PrismaModule, ChatModule, RedisModule],
   controllers: [MessageController],
   providers: [MessageService],
 })

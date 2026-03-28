@@ -8,9 +8,10 @@ import { ChannelModule } from './channel/channel.module';
 import { MessageModule } from './message/message.module';
 import { ChatGateway } from './chat/chat.gateway';
 import { ChatModule } from './chat/chat.module';
+import { RedisModule } from './redis/redis.module';
 
 @Module({
-  imports: [WorkspaceModule, PrismaModule, UserModule, ChannelModule, MessageModule, ChatModule],
+  imports: [WorkspaceModule, PrismaModule, UserModule, ChannelModule, MessageModule, ChatModule, RedisModule],
   controllers: [AppController],
   providers: [AppService, ChatGateway],
 })

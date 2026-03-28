@@ -2,12 +2,14 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { CreateMessageDto } from './dto/create-message.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ChatGateway } from '../chat/chat.gateway';
+import {RedisService} from "../redis/redis.service";
 
 @Injectable()
 export class MessageService {
   constructor(
   private readonly prisma: PrismaService,
   private readonly chatGateway: ChatGateway,
+  private readonly redisService: RedisService,
 ) {}
 
   async create(dto: CreateMessageDto) {
@@ -56,35 +58,49 @@ export class MessageService {
   },
 });
 
+const cacheKey = `messages:${dto.workspaceId}:${dto.channelId}`;
+await this.redisService.del(cacheKey);
+
 this.chatGateway.emitNewMessage(dto.channelId, message);
 
 return message;
   }
 
   async findByChannel(channelId: string, workspaceId: string) {
-    const channel = await this.prisma.channel.findUnique({
-      where: { id: channelId },
-    });
+  const channel = await this.prisma.channel.findUnique({
+    where: { id: channelId },
+  });
 
-    if (!channel) {
-      throw new NotFoundException('Channel not found');
-    }
-
-    if (channel.workspaceId !== workspaceId) {
-      throw new BadRequestException('Channel does not belong to this workspace');
-    }
-
-    return this.prisma.message.findMany({
-      where: {
-        channelId,
-        workspaceId,
-      },
-      include: {
-        user: true,
-      },
-      orderBy: {
-        createdAt: 'asc',
-      },
-    });
+  if (!channel) {
+    throw new NotFoundException('Channel not found');
   }
+
+  if (channel.workspaceId !== workspaceId) {
+    throw new BadRequestException('Channel does not belong to this workspace');
+  }
+
+  const cacheKey = `messages:${workspaceId}:${channelId}`;
+
+  const cached = await this.redisService.get(cacheKey);
+  if (cached) {
+    return JSON.parse(cached);
+  }
+
+  const messages = await this.prisma.message.findMany({
+    where: {
+      channelId,
+      workspaceId,
+    },
+    include: {
+      user: true,
+    },
+    orderBy: {
+      createdAt: 'asc',
+    },
+  });
+
+  await this.redisService.set(cacheKey, JSON.stringify(messages), 60);
+
+  return messages;
+}
 }
