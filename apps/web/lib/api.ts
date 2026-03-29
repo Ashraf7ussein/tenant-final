@@ -88,3 +88,16 @@ export async function createChannel(data: {
   if (!res.ok) throw new Error('Failed to create channel');
   return res.json();
 }
+
+export async function createWorkspace(data: { name: string }) {
+  const res = await fetch(`${API_BASE_URL}/workspaces`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!res.ok) throw new Error('Failed to create workspace');
+  return res.json();
+}
