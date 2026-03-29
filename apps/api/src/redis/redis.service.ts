@@ -3,11 +3,11 @@ import { createClient, RedisClientType } from 'redis';
 
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
-  private client: RedisClientType;
+  private client: RedisClientType | null = null;
 
   async onModuleInit() {
     this.client = createClient({
-      url: 'redis://localhost:6379',
+      url: process.env.REDIS_URL || 'redis://localhost:6379',
     });
 
     this.client.on('error', (err) => {
@@ -24,10 +24,18 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async get(key: string) {
+    if (!this.client) {
+      throw new Error('Redis client is not connected');
+    }
+
     return this.client.get(key);
   }
 
   async set(key: string, value: string, ttlSeconds?: number) {
+    if (!this.client) {
+      throw new Error('Redis client is not connected');
+    }
+
     if (ttlSeconds) {
       await this.client.set(key, value, {
         EX: ttlSeconds,
@@ -39,6 +47,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async del(key: string) {
+    if (!this.client) {
+      throw new Error('Redis client is not connected');
+    }
+
     await this.client.del(key);
   }
 }
